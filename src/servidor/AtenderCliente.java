@@ -1,10 +1,11 @@
-package cocochat_servidor;
+package servidor;
 
 import conectores.DatosChat;
 import java.io.*;
 import java.net.Socket;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -13,7 +14,7 @@ import protocolo.Protocolo;
 import protocolo.Protocolo.Fila;
 import protocolo.Protocolo.Peticion;
 import protocolo.Protocolo.Respuesta;
-import cocochat_servidor.Cocochat_servidor.Presencia;
+import servidor.ServidorChat.Presencia;
 
 /**
  * Una instancia por conexión. Cada cliente tiene su propio usuario de sesión.
@@ -51,6 +52,11 @@ final class AtenderCliente implements Runnable {
             if (usuario != null) {
                 enLinea.computeIfPresent(usuario.id(), (id, presencia) -> presencia.conexiones() == 1
                         ? null : new Presencia(presencia.usuario(), presencia.conexiones() - 1));
+                try {
+                    datos.registrarCierre(usuario.id());
+                } catch (SQLException error) {
+                    System.err.println("No se pudo registrar el cierre de sesión.");
+                }
             }
         }
     }
@@ -69,7 +75,7 @@ final class AtenderCliente implements Runnable {
             if (peticion.accion().equals("REGISTRAR") && error.getErrorCode() == 1062) {
                 return Respuesta.error("Este correo ya está registrado.");
             }
-            System.err.println("Restricción MySQL en " + peticion.accion() + ": " + error.getErrorCode());
+            System.err.println("Restricción SQL en " + peticion.accion() + ": " + error.getErrorCode());
             return Respuesta.error("La operación ya no se puede realizar. Actualiza la lista.");
         } catch (SQLException | java.security.GeneralSecurityException error) {
             System.err.println("Error en " + peticion.accion() + ": " + error.getClass().getSimpleName());
@@ -79,16 +85,14 @@ final class AtenderCliente implements Runnable {
 
     private Respuesta registrar(Peticion p) throws SQLException, java.security.GeneralSecurityException {
         if (usuario != null) return Respuesta.error("Ya hay una sesión abierta.");
-        String nombre = texto(p.campo(0), 80, false);
-        String apellido = texto(p.campo(1), 80, false);
-        String correo = correo(p.campo(2));
-        // El formulario conserva el teléfono y el género como datos opcionales.
-        String telefono = texto(p.campo(4), 30, true);
-        String genero = texto(p.campo(5), 16, true);
-        if (!List.of("", "Masculino", "Femenino", "Otro").contains(genero)) {
-            return Respuesta.error("Selecciona una opción válida de género.");
+        int cantidad = p.campos().size();
+        if (cantidad != 4 && cantidad != 6) {
+            return Respuesta.error("REGISTRAR requiere nombre, apellidos, correo y contraseña.");
         }
-        datos.registrar(nombre, apellido, correo, clave(p.campo(3), 8), telefono, genero);
+        String nombre = texto(p.campo(0), 100, false);
+        String apellidos = texto(p.campo(1), 100, false);
+        // Las versiones anteriores enviaban dos campos al final. Se ignoran.
+        datos.registrar(nombre, apellidos, correo(p.campo(2)), clave(p.campo(3), 8));
         return Respuesta.ok("Cuenta creada. Ahora puedes iniciar sesión.");
     }
 
@@ -124,14 +128,27 @@ final class AtenderCliente implements Runnable {
                     "Amistad eliminada.", "El usuario ya no aparece entre tus amigos.");
             case "GRUPOS" -> Respuesta.ok("", datos.grupos(id));
             case "CREAR_GRUPO" -> {
-                datos.crearGrupo(id, texto(p.campo(0), 80, false), texto(p.campo(1), 250, true));
-                yield Respuesta.ok("Grupo creado.");
+                if (p.campos().size() < 4) {
+                    yield Respuesta.error("Indica el nombre, la descripción y dos o más invitados.");
+                }
+                var invitados = new ArrayList<Integer>();
+                for (int i = 2; i < p.campos().size(); i++) invitados.add(p.id(i));
+                Fila grupo = datos.crearGrupo(id, texto(p.campo(0), 80, false),
+                        texto(p.campo(1), 250, true), invitados);
+                yield Respuesta.ok("Grupo creado.", List.of(grupo));
             }
             case "MIEMBROS" -> Respuesta.ok("", datos.miembros(id, p.id(0)));
-            case "AGREGAR_MIEMBRO" -> cambio(datos.agregarMiembro(id, p.id(0), p.id(1)),
-                    "Miembro agregado.", "Solo el administrador puede añadir amigos que aún no sean miembros.");
+            case "INVITAR_GRUPO", "AGREGAR_MIEMBRO" -> cambio(datos.invitarGrupo(id, p.id(0), p.id(1)),
+                    "Invitación enviada.", "El usuario ya es miembro, está invitado o no puedes invitarlo.");
+            case "INVITACIONES_GRUPO" -> Respuesta.ok("", datos.invitacionesGrupo(id));
+            case "ACEPTAR_INVITACION_GRUPO" -> cambio(datos.responderInvitacion(id, p.id(0), true),
+                    "Invitación aceptada.", "Esta invitación ya no está pendiente.");
+            case "RECHAZAR_INVITACION_GRUPO" -> cambio(datos.responderInvitacion(id, p.id(0), false),
+                    "Invitación rechazada.", "Esta invitación ya no está pendiente.");
+            case "CANCELAR_INVITACION_GRUPO" -> cambio(datos.cancelarInvitacion(id, p.id(0), p.id(1)),
+                    "Invitación cancelada.", "La invitación ya no está pendiente o no puedes cancelarla.");
             case "SALIR_GRUPO" -> cambio(datos.salirGrupo(id, p.id(0)),
-                    "Saliste del grupo.", "El administrador y los usuarios del grupo Global no pueden salir.");
+                    "Saliste del grupo.", "Solo los miembros que no son administradores pueden salir.");
             case "ELIMINAR_GRUPO" -> cambio(datos.eliminarGrupo(id, p.id(0)),
                     "Grupo eliminado.", "Solo el administrador puede eliminar su grupo.");
             case "HISTORIAL_PRIVADO" -> Respuesta.ok("", datos.historialPrivado(id, p.id(0)));
@@ -163,7 +180,7 @@ final class AtenderCliente implements Runnable {
 
     private String correo(String valor) {
         String limpio = texto(valor, 254, false).toLowerCase(Locale.ROOT);
-        if (!limpio.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+        if (!limpio.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")) {
             throw new IllegalArgumentException("Escribe un correo válido.");
         }
         return limpio;
