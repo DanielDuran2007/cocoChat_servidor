@@ -8,7 +8,7 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /** Protege las contraseñas almacenadas usando bibliotecas incluidas en Java. */
-final class Contrasenas {
+class Contrasenas {
     private static final int ITERACIONES = 600_000;
     private static final SecureRandom ALEATORIO = new SecureRandom();
 

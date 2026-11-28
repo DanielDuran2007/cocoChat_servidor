@@ -69,6 +69,7 @@ public final class Protocolo {
         if (!VERSION.equals(entrada.readUTF())) throw new IOException("Versión incompatible.");
         String accion = entrada.readUTF();
         int cantidad = entrada.readInt();
+        
         if (cantidad < 0 || cantidad > MAX_CAMPOS) throw new IOException("Petición inválida.");
         List<String> campos = new ArrayList<>(cantidad);
         for (int i = 0; i < cantidad; i++) campos.add(entrada.readUTF());
@@ -80,6 +81,7 @@ public final class Protocolo {
         salida.writeBoolean(respuesta.correcta());
         salida.writeUTF(respuesta.aviso());
         salida.writeInt(respuesta.filas().size());
+
         for (Fila fila : respuesta.filas()) {
             salida.writeInt(fila.id());
             salida.writeUTF(fila.titulo());
@@ -92,6 +94,7 @@ public final class Protocolo {
         boolean correcta = entrada.readBoolean();
         String aviso = entrada.readUTF();
         int cantidad = entrada.readInt();
+
         if (cantidad < 0 || cantidad > MAX_FILAS) throw new IOException("Respuesta inválida.");
         List<Fila> filas = new ArrayList<>(cantidad);
         for (int i = 0; i < cantidad; i++) {
