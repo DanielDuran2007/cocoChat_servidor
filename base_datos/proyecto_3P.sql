@@ -1,9 +1,9 @@
 -- Esquema de CocoChat para una instalación nueva en MariaDB.
 -- Basado en la exportación de phpMyAdmin del 29-11-2026 (MariaDB 10.4.32).
 -- Importe en una base vacía. Para una base con datos, use una migración revisada.
-CREATE DATABASE IF NOT EXISTS `coco_chat`
+CREATE DATABASE IF NOT EXISTS `proyecto_3P`
   CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE `coco_chat`;
+USE `proyecto_3P`;
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
@@ -15,7 +15,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `coco_chat`
+-- Base de datos: `proyecto_3P`
 --
 
 -- --------------------------------------------------------

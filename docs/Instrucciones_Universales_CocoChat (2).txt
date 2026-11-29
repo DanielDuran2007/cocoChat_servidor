@@ -210,8 +210,8 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
 
 8. BASE DE DATOS Y CAMBIOS COMPARTIDOS
 
-• Base coco_chat en MariaDB, administrada con phpMyAdmin. Usar los
-  archivo base_datos/coco_chat_actualizado.sql para una instalación nueva.
+• Base proyecto_3P en MariaDB, administrada con phpMyAdmin. Usar el
+  archivo base_datos/proyecto_3P.sql para una instalación nueva.
   Si existe una base con datos, respaldarla y revisar su estructura antes
   de aplicar una migración. El archivo de instalación no migra datos.
 • La base tiene ocho tablas. Son usuarios, amistades, grupos,

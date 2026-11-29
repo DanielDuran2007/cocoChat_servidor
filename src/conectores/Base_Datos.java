@@ -4,7 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/** Conexiones al esquema coco_chat. El SQL incluido se importa desde phpMyAdmin. */
+/** Conexiones al esquema proyecto_3P. El SQL incluido se importa desde phpMyAdmin. */
 public final class Base_Datos {
     private final String url;
     private final String usuario;
@@ -40,7 +40,7 @@ public final class Base_Datos {
             // LIMIT 0 comprueba las tablas y columnas sin leer registros.
             filas.getMetaData();
         } catch (SQLException error) {
-            throw new SQLException("Revisa la conexión e importa base_datos/coco_chat_actualizado.sql en una base vacía. "
+            throw new SQLException("Revisa la conexión e importa base_datos/proyecto_3P.sql en una base vacía. "
                     + error.getMessage(), error);
         }
     }
