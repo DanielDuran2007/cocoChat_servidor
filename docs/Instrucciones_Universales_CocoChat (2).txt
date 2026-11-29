@@ -1,0 +1,262 @@
+COCOCHAT — INSTRUCCIONES UNIVERSALES DEL PROYECTO
+28 de noviembre de 2026
+
+Este documento reúne las reglas que debe seguir el equipo al hacer
+pantallas, modificar el servidor y probar el proyecto. Las decisiones
+que aún requieren acuerdo están al final. La referencia técnica es
+CocoChat_Base_Equipo.zip para el cliente y CocoChat_Servidor_CRUD.zip
+con su README.md para el servidor y la base de datos.
+
+1. PROYECTOS Y COMUNICACIÓN
+
+• La demostración debe funcionar con un servidor Java y 11 clientes
+  conectados al mismo servidor. Cada cliente abre su propia conexión TCP.
+• Cliente en Java Swing. Punto de entrada cliente.CocoChat. Sus paquetes
+  son cliente, vistas y protocolo.
+• Servidor en Java. Punto de entrada servidor.ServidorChat. Sus paquetes
+  son servidor, conectores y protocolo. Requiere MySQL Connector/J,
+  agregado a las bibliotecas del proyecto servidor en NetBeans.
+• Usar NetBeans con JDK 17 o superior. Al compartir los ZIP de código,
+  entregar los paquetes Java de Source Packages. Los archivos SQL y el
+  README del servidor van como material de instalación.
+• La IP del equipo que ejecuta el servidor Java se configura en
+  cliente/ConfiguracionServidor.java. Usar 127.0.0.1 si ambos proyectos
+  corren en la misma computadora y la IP de la red local si corren en
+  equipos distintos. El puerto del chat es 5050 por defecto.
+• Los clientes hablan con el servidor Java. El servidor valida las
+  peticiones y es el único que consulta MariaDB por JDBC. El puerto
+  predeterminado de MariaDB es 3306. Sus credenciales van en el servidor.
+
+2. CUENTAS, SESIÓN Y PRESENCIA
+
+• Registro con nombre, apellidos, correo, contraseña y confirmación de
+  contraseña. El cliente compara las dos contraseñas y envía al servidor
+  cuatro campos. La confirmación sirve para detectar errores al escribir.
+• Nombre y apellidos son obligatorios y admiten hasta 100 caracteres cada
+  uno. El correo debe tener texto antes de @ y, después de @, un dominio
+  con al menos un punto entre dos partes. Debe estar libre de espacios
+  internos y tener hasta 254 caracteres. El servidor recorta espacios
+  externos, lo convierte a minúsculas y exige que sea único.
+• Para una cuenta nueva, la contraseña debe tener de 8 a 128 caracteres.
+  Se valida solo la longitud. Puede tener letras, números o símbolos,
+  sin exigir combinaciones. Se conserva tal como se escribió. La base
+  guarda el hash que genera el servidor en password_hash.
+• Iniciar sesión exige correo y contraseña. El Panel principal se abre
+  después de confirmar LOGIN. Para entrar automáticamente desde Crear
+  cuenta, primero confirmar REGISTRAR y luego enviar LOGIN por el mismo
+  socket. Si el registro fue correcto y el LOGIN falla, abrir la pantalla
+  de inicio de sesión e informar que la cuenta ya se creó.
+• Reutilizar la conexión autenticada entre las pantallas. Al cerrar sesión
+  o la aplicación, cerrar el socket. Si se pierde la conexión, solicitar
+  al usuario que vuelva a iniciar sesión para recuperar su acceso.
+• Un usuario aparece en línea mientras conserve al menos una conexión
+  autenticada. El servidor actual cierra conexiones tras 120 segundos de
+  espera sin recibir datos. La lista de activos excluye a quien la pide.
+
+3. BÚSQUEDA, SOLICITUDES Y AMISTADES
+
+• La búsqueda usa parte del nombre completo o del correo. El servidor
+  excluye a la propia cuenta. Mostrar el nombre y conservar el ID para
+  identificar a la persona seleccionada, aunque dos nombres coincidan.
+• Se puede enviar una solicitud a otra cuenta si todavía no existe una
+  solicitud pendiente ni una amistad entre ambas. A → B y B → A son
+  la misma pareja a efectos de evitar duplicados.
+• Solo la cuenta destinataria puede aceptar o rechazar. Al aceptar, las
+  dos personas aparecen como amigas entre sí. Al rechazar, se elimina
+  la solicitud pendiente. Al eliminar una amistad, se quita de las
+  listas de ambas cuentas.
+• En el Panel principal, «Usuarios activos» muestra presencia y «Amigos»
+  muestra amistades aceptadas. Una amistad puede estar desconectada.
+
+4. GRUPOS E INVITACIONES
+
+• Cada grupo se crea con un nombre obligatorio de hasta 80 caracteres
+  y una descripción opcional de hasta 250 caracteres. La persona que
+  lo crea se convierte en administradora y cuenta como un integrante.
+• Para crearlo se necesitan al menos dos invitaciones a cuentas distintas
+  de la administradora. El protocolo permite invitar a entre dos y
+  cuatro personas al crear el grupo. Las invitaciones adicionales se
+  envían después desde la cuenta administradora.
+• Para calcular el mínimo, contar una vez a cada persona que tenga una
+  membresía confirmada o una invitación pendiente. Una invitación
+  pendiente suma al mínimo y aparece en Solicitudes. El acceso al chat
+  y la aparición en «Grupos» requieren una membresía confirmada.
+• Aceptar la invitación la sustituye por una membresía. El total queda
+  igual. Rechazarla, cancelarla o salir del grupo reduce el total en uno.
+  Solo la persona invitada responde y solo la administradora cancela o
+  añade invitaciones. La administradora puede eliminar el grupo. La
+  opción de salir se aplica a miembros con rol de miembro.
+• Si al recalcular quedan menos de tres integrantes, el servidor elimina
+  definitivamente el grupo, sus mensajes, membresías e invitaciones.
+  El recálculo, el borrado y el registro de la eliminación en el visor
+  forman parte de la misma transacción.
+• Ejemplo con tres integrantes. Admin + dos invitaciones = 3. Si una
+  persona acepta, siguen siendo 3. Si la otra rechaza, quedan 2 y el
+  grupo se borra.
+• Ejemplo con cuatro integrantes. Admin + tres invitaciones = 4. Si una
+  persona rechaza, quedan 3 y el grupo sigue existiendo.
+• La invitación sin respuesta sigue pendiente en la versión actual y
+  cuenta para el mínimo hasta que se responda o se cancele.
+
+5. MENSAJES Y VISOR
+
+• Los mensajes se guardan en MariaDB. Deben contener texto y tienen un
+  máximo de 1 000 caracteres. El servidor obtiene el remitente de la
+  sesión autenticada. El cliente envía el ID del destino y el mensaje.
+• Chat privado. El historial corresponde a la cuenta autenticada y
+  la persona seleccionada. El servidor actual permite enviar mensajes
+  privados entre cuentas distintas aunque no sean amigas.
+• Chat de grupo. Solo los miembros confirmados pueden consultar el
+  historial y enviar mensajes. Una persona invitada obtiene acceso
+  al aceptar mientras el grupo siga existiendo.
+• La versión actual responde a peticiones. Al abrir un chat, pedir su
+  historial. Para ver mensajes nuevos, volver a consultar. El historial
+  devuelve hasta los 200 mensajes más recientes en orden de lectura.
+• El visor es el registro de actividad del servidor. Guarda acción,
+  usuario cuando se puede identificar, resultado y fecha. Registra
+  eventos de sesión y cambios como enviar solicitudes, aceptar
+  invitaciones y eliminar grupos. Las consultas de refresco quedan
+  fuera del registro actual. El visor debe guardar la acción sin
+  incluir contraseñas ni el texto de los mensajes.
+
+6. PANTALLAS Y RESPONSABILIDADES
+
+Usar una ventana JFrame y una vista JPanel por pantalla. CardLayout
+permite cambiar de pantalla dentro de esa ventana. CocoChat.java
+centraliza la navegación y entrega a cada vista las acciones que usa.
+Al volver al Panel principal, refrescar las listas afectadas.
+
+01  INICIO            Muestra los botones Iniciar sesión y Registrarse.
+                      En la base pueden estar sin acción. En la versión
+                      integrada abren LOGIN y REGISTRO, respectivamente.
+02  LOGIN             Solicita correo y contraseña. Abre el Panel
+                      principal después de que el servidor confirme LOGIN.
+03  REGISTRO          Valida el formulario y crea la cuenta. Regresar
+                      vuelve a Inicio. Para entrar al panel, hacer LOGIN
+                      después del registro exitoso.
+04  PANEL_PRINCIPAL   Carga usuarios activos, amigos y grupos. Abre un
+                      chat con el ID de la fila elegida o lleva a
+                      Solicitudes, Enviar solicitud, Crear grupo y Visor.
+05  SOLICITUDES       Muestra por separado solicitudes de amistad e
+                      invitaciones de grupo. Permite aceptar o rechazar.
+06  CHAT              Carga mensajes privados o de grupo y permite enviar.
+                      Recibe el tipo de chat y el ID de su destino.
+07  ENVIAR_SOLICITUD  Busca cuentas y envía una solicitud a la elegida.
+08  CREAR_GRUPO       Captura el nombre, la descripción y las cuentas a
+                      invitar. Confirma la creación según el servidor.
+09  VISOR_GENERAL     Vista prevista para consultar la actividad. Su
+                      conexión con el servidor está pendiente de definir.
+
+• Cada integrante entrega su pantalla, la conexión de sus botones con
+  las funciones del proyecto y las pruebas de éxito, error y lista vacía
+  que correspondan. Conservar los nombres de pantallas y coordinar cambios
+  a los archivos compartidos antes de integrar el trabajo.
+• Realizar las peticiones de red fuera del hilo de Swing, por ejemplo
+  con SwingWorker, para que la ventana siga respondiendo. Actualizar
+  los componentes desde el hilo de eventos de Swing. Cuando el servidor
+  rechace una acción, mostrar su aviso y conservar la pantalla.
+• Con Git, una forma de integrar es subir una rama por pantalla y revisar
+  el cambio antes de unirlo a la rama principal. Probar también desde
+  NetBeans con la versión integrada para detectar problemas de navegación.
+
+7. ACCIONES QUE PUEDE USAR EL CLIENTE
+
+Llamar a ConexionChat.pedir(accion, campos...) en la conexión activa.
+Enviar los argumentos en el orden indicado y los IDs como texto.
+«Sin campos» significa enviar únicamente el nombre de la acción.
+
+  REGISTRAR(nombre, apellidos, correo, contraseña)
+  LOGIN(correo, contraseña)
+  CAMBIAR_CLAVE(contraseña_actual, contraseña_nueva)
+  EN_LINEA, AMIGOS, GRUPOS, SOLICITUDES e INVITACIONES_GRUPO  [sin campos]
+  BUSCAR(texto)
+  SOLICITAR(id_destinatario)
+  ACEPTAR(id_solicitante)
+  RECHAZAR(id_solicitante)
+  ELIMINAR_AMIGO(id_amigo)
+  CREAR_GRUPO(nombre, descripción, id_invitado_1, id_invitado_2, ...)
+  MIEMBROS(id_grupo)
+  INVITAR_GRUPO(id_grupo, id_invitado)
+  ACEPTAR_INVITACION_GRUPO(id_grupo)
+  RECHAZAR_INVITACION_GRUPO(id_grupo)
+  CANCELAR_INVITACION_GRUPO(id_grupo, id_invitado)
+  SALIR_GRUPO(id_grupo)
+  ELIMINAR_GRUPO(id_grupo)
+  HISTORIAL_PRIVADO(id_otro_usuario)
+  HISTORIAL_GRUPO(id_grupo)
+  ENVIAR_PRIVADO(id_destinatario, texto)
+  ENVIAR_GRUPO(id_grupo, texto)
+
+• COCOCHAT-1 es el protocolo binario compartido. La petición contiene
+  versión y acción en UTF, cantidad de argumentos como entero y hasta
+  seis argumentos en UTF. La respuesta contiene un booleano correcta,
+  un texto aviso, la cantidad de filas y luego cada fila con id, titulo
+  y detalle. Se admiten hasta 500 filas por respuesta. Coordinar los
+  cambios de formato en las dos copias de Protocolo.java.
+• Leer primero correcta. Si es false, usar aviso para explicar el error.
+  Si una consulta devuelve true y cero filas, mostrar el estado vacío.
+  Si una acción de escritura devuelve true, mostrar la confirmación
+  que corresponda y actualizar las vistas afectadas.
+  Para dibujar personas o grupos se usa fila.titulo(). Para actuar se
+  conserva fila.id(). En INVITACIONES_GRUPO el ID es el del grupo. En
+  los historiales, el ID identifica el mensaje, el título es el nombre
+  del remitente y el detalle contiene la fecha y el texto.
+• Ejemplo. Ana ve una fila con ID 17 y título «Luis Pérez». Su pantalla
+  muestra ese nombre. Al presionar Enviar solicitud pide SOLICITAR con
+  el argumento "17". Luis consulta SOLICITUDES y usa el ID de Ana para
+  aceptar o rechazar.
+
+8. BASE DE DATOS Y CAMBIOS COMPARTIDOS
+
+• Base coco_chat en MariaDB, administrada con phpMyAdmin. Usar los
+  scripts del ZIP actualizado. En una base vacía se importa coco_chat.sql.
+  Si existe el esquema original con datos, respaldarlo y seguir el orden
+  de verificación y migración del README del servidor.
+• La base tiene ocho tablas. Son usuarios, amistades, grupos,
+  miembros_grupo, invitaciones_grupo, mensajes_individuales,
+  mensajes_grupo y visor. Cada tabla tiene su clase CRUD en conectores
+  para crear, consultar, actualizar y eliminar sus registros.
+  DatosChat aplica las reglas que abarcan varias tablas. AtenderCliente
+  valida las peticiones y usa la sesión para identificar a quien actúa.
+• Mantener el correo único y una sola membresía o invitación por cada
+  pareja de grupo y usuario. En amistades, el índice único sobre los IDs
+  calculados con LEAST y GREATEST impide duplicar la pareja al invertir
+  remitente y destinatario. Las claves foráneas en cascada limpian los
+  datos dependientes cuando se elimina un grupo.
+• Las fechas del servidor se generan en MariaDB como DATETIME en UTC
+  con precisión de segundos. Ante dos mensajes con la misma fecha,
+  usar el ID para establecer su orden. Si la vista convierte fechas
+  a hora local, tomar UTC como origen.
+
+9. PRUEBAS PARA DAR POR LISTA LA INTEGRACIÓN
+
+1) Registrar una cuenta válida. Probar correo sin punto tras @, correo
+   repetido, contraseña de siete caracteres y confirmación distinta.
+2) Iniciar sesión y cargar el panel. Probar desconexión y comprobar que
+   la presencia se actualiza al volver a pedir EN_LINEA.
+3) Buscar dos cuentas con nombres iguales y confirmar que se opera con
+   el ID correcto. Enviar, aceptar, rechazar y eliminar una amistad.
+   Intentar repetir una solicitud en el otro sentido.
+4) Crear un grupo con dos invitaciones y verificar que una cuenta con
+   invitación pendiente no puede entrar al chat. Aceptar una, enviar
+   un mensaje grupal y rechazar la otra. Confirmar el borrado del grupo
+   y sus mensajes. Repetir desde cuatro integrantes y verificar que
+   el grupo permanece con tres.
+5) Enviar un mensaje privado desde un cliente y recuperar el historial
+   desde otro. Verificar el orden y la respuesta a un mensaje vacío.
+6) Recorrer las nueve pantallas disponibles en la versión integrada y
+   comprobar la navegación, los avisos y el refresco de listas. Hacer
+   una prueba con 11 clientes conectados a un solo servidor.
+
+10. DECISIONES PENDIENTES DEL EQUIPO
+
+• Vencimiento de invitaciones. Si la falta de respuesta debe equivaler
+  a un rechazo, acordar el plazo y cuándo el servidor ejecutará el
+  recálculo. Actualmente una invitación sin respuesta sigue activa.
+• Visor general. Definir quién puede leerlo, qué datos debe mostrar y
+  qué acción del protocolo los devuelve. El servidor actual escribe
+  en la tabla visor y todavía no expone su consulta al cliente.
+• Alcance del registro de actividad. El requisito original pide
+  registrar cada acción. Acordar si también abarca las consultas
+  repetidas y los intentos inválidos, dado que la versión actual
+  registra eventos de sesión y acciones que cambian el sistema.
