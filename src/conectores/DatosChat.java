@@ -104,7 +104,7 @@ public final class DatosChat {
         try (var c = base.abrir()) { return grupos.listar(c, usuario); }
     }
 
-    public Fila crearGrupo(int usuario, String nombre, String descripcion, List<Integer> invitados)
+    public Fila crearGrupo(int usuario, String nombre, List<Integer> invitados)
             throws SQLException {
         var distintos = new LinkedHashSet<>(invitados);
         if (distintos.contains(usuario) || distintos.size() != invitados.size() || distintos.size() < 2) {
@@ -112,7 +112,7 @@ public final class DatosChat {
         }
 
         return transaccion(c -> {
-            int grupo = grupos.crear(c, usuario, nombre, descripcion);
+            int grupo = grupos.crear(c, usuario, nombre);
             miembros.crear(c, grupo, usuario, true);
             for (int invitado : distintos) invitaciones.crear(c, grupo, invitado, usuario);
             visor.crear(c, "CREAR_GRUPO", usuario, "OK");

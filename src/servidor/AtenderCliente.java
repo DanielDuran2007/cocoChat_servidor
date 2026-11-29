@@ -129,12 +129,12 @@ final class AtenderCliente implements Runnable {
             case "GRUPOS" -> Respuesta.ok("", datos.grupos(id));
             case "CREAR_GRUPO" -> {
                 if (p.campos().size() < 4) {
-                    yield Respuesta.error("Indica el nombre, la descripción y dos o más invitados.");
+                    yield Respuesta.error("Indica el nombre y dos o más invitados.");
                 }
                 var invitados = new ArrayList<Integer>();
+                // Se conserva el segundo campo del protocolo anterior, pero se ignora.
                 for (int i = 2; i < p.campos().size(); i++) invitados.add(p.id(i));
-                Fila grupo = datos.crearGrupo(id, texto(p.campo(0), 80, false),
-                        texto(p.campo(1), 250, true), invitados);
+                Fila grupo = datos.crearGrupo(id, texto(p.campo(0), 80, false), invitados);
                 yield Respuesta.ok("Grupo creado.", List.of(grupo));
             }
             case "MIEMBROS" -> Respuesta.ok("", datos.miembros(id, p.id(0)));

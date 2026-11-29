@@ -31,7 +31,7 @@ public final class Base_Datos {
     public void preparar() throws SQLException {
         try (var c = abrir(); var sql = c.createStatement();
              var filas = sql.executeQuery("""
-                SELECT u.password_hash, a.aceptada_en, g.descripcion, mg.rol,
+                SELECT u.password_hash, a.aceptada_en, a.menor_id, a.mayor_id, g.nombre, mg.rol,
                        i.invitado_en, mi.enviado_en, msg.enviado_en, v.ocurrido_en
                 FROM usuarios u, amistades a, grupos g, miembros_grupo mg,
                      invitaciones_grupo i, mensajes_individuales mi, mensajes_grupo msg, visor v
@@ -40,7 +40,7 @@ public final class Base_Datos {
             // LIMIT 0 comprueba las tablas y columnas sin leer registros.
             filas.getMetaData();
         } catch (SQLException error) {
-            throw new SQLException("Revisa la conexión e importa el esquema actualizado de coco_chat. "
+            throw new SQLException("Revisa la conexión e importa base_datos/coco_chat_actualizado.sql en una base vacía. "
                     + error.getMessage(), error);
         }
     }

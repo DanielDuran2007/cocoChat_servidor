@@ -71,7 +71,7 @@ con su README.md para el servidor y la base de datos.
 4. GRUPOS E INVITACIONES
 
 • Cada grupo se crea con un nombre obligatorio de hasta 80 caracteres
-  y sin descripción La persona que
+  y sin descripción. La persona que
   lo crea se convierte en administradora y cuenta como un integrante.
 • Para crearlo se necesitan al menos dos invitaciones a cuentas distintas
   de la administradora. El protocolo permite invitar a entre dos y
@@ -142,7 +142,7 @@ Al volver al Panel principal, refrescar las listas afectadas.
 06  CHAT PRIVADO             Carga mensajes privados de usuarios que no son amigos y permite enviar.
                       Recibe el tipo de chat y el ID de su destino. NOTA: si un usuario no es amigo y se le envia mensaje, al desconectarse un usuario, se borran los mensajes del chat, solo se puede hablar con usuarios que no son amigos mientras estén conectados, en cambio con un amigo, los mensajes se guardan aun a pesar si el usuario se desconecta o no.
 07  ENVIAR_SOLICITUD  Busca cuentas y envía una solicitud a la elegida.
-08  CREAR_GRUPO       Captura el nombre, la descripción y las cuentas a
+08  CREAR_GRUPO       Captura el nombre y las cuentas a
                       invitar. Confirma la creación según el servidor.
 09  VISOR_GENERAL     Vista prevista para consultar la actividad. Su
                       conexión con el servidor está pendiente de definir.
@@ -175,7 +175,8 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
   ACEPTAR(id_solicitante)
   RECHAZAR(id_solicitante)
   ELIMINAR_AMIGO(id_amigo)
-  CREAR_GRUPO(nombre, descripción, id_invitado_1, id_invitado_2, ...)
+  CREAR_GRUPO(nombre, campo_reservado, id_invitado_1, id_invitado_2, ...)
+  Enviar el campo reservado vacío. El servidor ignora su contenido.
   MIEMBROS(id_grupo)
   INVITAR_GRUPO(id_grupo, id_invitado)
   ACEPTAR_INVITACION_GRUPO(id_grupo)
@@ -210,9 +211,9 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
 8. BASE DE DATOS Y CAMBIOS COMPARTIDOS
 
 • Base coco_chat en MariaDB, administrada con phpMyAdmin. Usar los
-  scripts del ZIP actualizado. En una base vacía se importa coco_chat.sql.
-  Si existe el esquema original con datos, respaldarlo y seguir el orden
-  de verificación y migración del README del servidor.
+  archivo base_datos/coco_chat_actualizado.sql para una instalación nueva.
+  Si existe una base con datos, respaldarla y revisar su estructura antes
+  de aplicar una migración. El archivo de instalación no migra datos.
 • La base tiene ocho tablas. Son usuarios, amistades, grupos,
   miembros_grupo, invitaciones_grupo, mensajes_individuales,
   mensajes_grupo y visor. Cada tabla tiene su clase CRUD en conectores
