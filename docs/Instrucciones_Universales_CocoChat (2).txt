@@ -9,14 +9,14 @@ con su README.md para el servidor y la base de datos.
 
 1. PROYECTOS Y COMUNICACIÓN
 
-• La demostración debe funcionar con un servidor Java y 11 clientes
+• La demostración debe funcionar con un servidor Java JDK 24 y 11 clientes
   conectados al mismo servidor. Cada cliente abre su propia conexión TCP.
 • Cliente en Java Swing. Punto de entrada cliente.CocoChat. Sus paquetes
   son cliente, vistas y protocolo.
 • Servidor en Java. Punto de entrada servidor.ServidorChat. Sus paquetes
   son servidor, conectores y protocolo. Requiere MySQL Connector/J,
   agregado a las bibliotecas del proyecto servidor en NetBeans.
-• Usar NetBeans con JDK 17 o superior. Al compartir los ZIP de código,
+• Usar NetBeans con JDK 24. Al compartir los ZIP de código,
   entregar los paquetes Java de Source Packages. Los archivos SQL y el
   README del servidor van como material de instalación.
 • La IP del equipo que ejecuta el servidor Java se configura en
@@ -71,7 +71,7 @@ con su README.md para el servidor y la base de datos.
 4. GRUPOS E INVITACIONES
 
 • Cada grupo se crea con un nombre obligatorio de hasta 80 caracteres
-  y una descripción opcional de hasta 250 caracteres. La persona que
+  y sin descripción La persona que
   lo crea se convierte en administradora y cuenta como un integrante.
 • Para crearlo se necesitan al menos dos invitaciones a cuentas distintas
   de la administradora. El protocolo permite invitar a entre dos y
@@ -139,13 +139,14 @@ Al volver al Panel principal, refrescar las listas afectadas.
                       Solicitudes, Enviar solicitud, Crear grupo y Visor.
 05  SOLICITUDES       Muestra por separado solicitudes de amistad e
                       invitaciones de grupo. Permite aceptar o rechazar.
-06  CHAT              Carga mensajes privados o de grupo y permite enviar.
-                      Recibe el tipo de chat y el ID de su destino.
+06  CHAT PRIVADO             Carga mensajes privados de usuarios que no son amigos y permite enviar.
+                      Recibe el tipo de chat y el ID de su destino. NOTA: si un usuario no es amigo y se le envia mensaje, al desconectarse un usuario, se borran los mensajes del chat, solo se puede hablar con usuarios que no son amigos mientras estén conectados, en cambio con un amigo, los mensajes se guardan aun a pesar si el usuario se desconecta o no.
 07  ENVIAR_SOLICITUD  Busca cuentas y envía una solicitud a la elegida.
 08  CREAR_GRUPO       Captura el nombre, la descripción y las cuentas a
                       invitar. Confirma la creación según el servidor.
 09  VISOR_GENERAL     Vista prevista para consultar la actividad. Su
                       conexión con el servidor está pendiente de definir.
+10 CHAT GRUPAL        Se carga al presionar un nombre de grupo desde el panel principal
 
 • Cada integrante entrega su pantalla, la conexión de sus botones con
   las funciones del proyecto y las pruebas de éxito, error y lista vacía
@@ -244,19 +245,11 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
    el grupo permanece con tres.
 5) Enviar un mensaje privado desde un cliente y recuperar el historial
    desde otro. Verificar el orden y la respuesta a un mensaje vacío.
-6) Recorrer las nueve pantallas disponibles en la versión integrada y
+6) Recorrer las diez pantallas disponibles en la versión integrada y
    comprobar la navegación, los avisos y el refresco de listas. Hacer
    una prueba con 11 clientes conectados a un solo servidor.
+7) Comprobar que el si se envia un menaje a un usuario que no es amigo y alguno de los dos se desconecta, se borre el chat
 
-10. DECISIONES PENDIENTES DEL EQUIPO
+10. NOTAS;
 
-• Vencimiento de invitaciones. Si la falta de respuesta debe equivaler
-  a un rechazo, acordar el plazo y cuándo el servidor ejecutará el
-  recálculo. Actualmente una invitación sin respuesta sigue activa.
-• Visor general. Definir quién puede leerlo, qué datos debe mostrar y
-  qué acción del protocolo los devuelve. El servidor actual escribe
-  en la tabla visor y todavía no expone su consulta al cliente.
-• Alcance del registro de actividad. El requisito original pide
-  registrar cada acción. Acordar si también abarca las consultas
-  repetidas y los intentos inválidos, dado que la versión actual
-  registra eventos de sesión y acciones que cambian el sistema.
+• Visor general. Todos pueden ver todas las acciones que pasan por el servidor (es proyecto escolar y asi lo solicitó el profe)
