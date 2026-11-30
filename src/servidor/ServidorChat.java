@@ -20,7 +20,7 @@ import protocolo.Protocolo.Fila;
  * En NetBeans también puedes usar argumentos de programa: usuarioMySQL puerto.
  */
 public final class ServidorChat {
-    private static final String URL_LOCAL = "jdbc:mysql://localhost:3306/coquito_db1?user=root&password=";
+    private static final String URL_LOCAL = "jdbc:mysql://localhost:3306/proyecto_3p?user=root&password=";
 
     // Cada entrada cuenta conexiones abiertas para una cuenta. Si inicia sesión
     // dos veces, sigue en línea hasta que se cierre la última conexión.
