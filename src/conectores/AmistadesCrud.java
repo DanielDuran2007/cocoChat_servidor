@@ -60,11 +60,9 @@ public final class AmistadesCrud {
             """, usuario);
     }
 
-    List<Integer> relacionados(Connection c, int usuario) throws SQLException {
+    boolean sonAmigos(Connection c, int usuario, int otro) throws SQLException {
         return Sql.consultar(c, """
-            SELECT destinatario_id FROM amistades WHERE solicitante_id = ?
-            UNION
-            SELECT solicitante_id FROM amistades WHERE destinatario_id = ?
-            """, r -> r.getInt(1), usuario, usuario);
+            SELECT 1 FROM amistades WHERE menor_id = ? AND mayor_id = ? AND estado = 'ACEPTADA'
+            """, r -> r.getInt(1), Math.min(usuario, otro), Math.max(usuario, otro)).size() == 1;
     }
 }

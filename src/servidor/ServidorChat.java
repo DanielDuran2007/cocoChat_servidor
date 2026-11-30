@@ -5,13 +5,11 @@ import conectores.DatosChat;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import protocolo.Protocolo;
-import protocolo.Protocolo.Fila;
 
 /**
  * Abre esta clase en el proyecto servidor y ejecútala una sola vez.
@@ -21,10 +19,6 @@ import protocolo.Protocolo.Fila;
  */
 public final class ServidorChat {
     private static final String URL_LOCAL = "jdbc:mysql://localhost:3306/proyecto_3p?user=root&password=";
-
-    // Cada entrada cuenta conexiones abiertas para una cuenta. Si inicia sesión
-    // dos veces, sigue en línea hasta que se cierre la última conexión.
-    record Presencia(Fila usuario, int conexiones) {}
 
     public static void main(String[] args) {
         try {
@@ -46,7 +40,7 @@ public final class ServidorChat {
     }
 
     private static void escuchar(int puerto, DatosChat datos) throws IOException {
-        var enLinea = new ConcurrentHashMap<Integer, Presencia>();
+        var presencia = new PresenciaChat();
         // Máximo simultáneo de 32 conexiones, suficiente para los 11 clientes.
         // Con SynchronousQueue una conexión nueva se atiende de inmediato o se cierra.
         var hilos = new ThreadPoolExecutor(0, 32, 60, TimeUnit.SECONDS, new SynchronousQueue<>());
@@ -55,7 +49,7 @@ public final class ServidorChat {
             while (true) {
                 Socket cliente = servidor.accept();
                 try {
-                    hilos.execute(new AtenderCliente(cliente, datos, enLinea));
+                    hilos.execute(new AtenderCliente(cliente, datos, presencia));
                 } catch (RejectedExecutionException lleno) {
                     cliente.close();
                 }

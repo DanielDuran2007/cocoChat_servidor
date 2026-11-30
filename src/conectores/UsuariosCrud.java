@@ -49,6 +49,32 @@ public final class UsuariosCrud {
             """, usuario, patron, patron);
     }
 
+    List<Fila> registrados(Connection c, int usuario) throws SQLException {
+        return Sql.filas(c, """
+            SELECT id, CONCAT_WS(' ', nombre, apellidos), correo FROM usuarios
+            WHERE id <> ? ORDER BY nombre, apellidos, id LIMIT 500
+            """, usuario);
+    }
+
+    List<Fila> candidatosAmistad(Connection c, int usuario) throws SQLException {
+        return Sql.filas(c, """
+            SELECT u.id, CONCAT_WS(' ', u.nombre, u.apellidos), u.correo
+            FROM usuarios u WHERE u.id <> ? AND NOT EXISTS (
+                SELECT 1 FROM amistades a
+                WHERE a.menor_id = LEAST(u.id, ?) AND a.mayor_id = GREATEST(u.id, ?))
+            ORDER BY u.nombre, u.apellidos, u.id LIMIT 500
+            """, usuario, usuario, usuario);
+    }
+
+    List<Fila> candidatosGrupo(Connection c, int grupo) throws SQLException {
+        return Sql.filas(c, """
+            SELECT u.id, CONCAT_WS(' ', u.nombre, u.apellidos), u.correo FROM usuarios u
+            WHERE NOT EXISTS (SELECT 1 FROM miembros_grupo m WHERE m.grupo_id = ? AND m.usuario_id = u.id)
+              AND NOT EXISTS (SELECT 1 FROM invitaciones_grupo i WHERE i.grupo_id = ? AND i.invitado_id = u.id)
+            ORDER BY u.nombre, u.apellidos, u.id LIMIT 500
+            """, grupo, grupo);
+    }
+
     public boolean actualizar(Connection c, int id, String nombre, String apellidos, String correo)
             throws SQLException {
         return Sql.cambiar(c, "UPDATE usuarios SET nombre = ?, apellidos = ?, correo = ? WHERE id = ?",

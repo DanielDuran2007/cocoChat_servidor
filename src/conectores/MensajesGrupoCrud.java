@@ -9,7 +9,8 @@ import protocolo.Protocolo.Fila;
 /** Solo las membresías confirmadas dan acceso a los mensajes de grupo. */
 public final class MensajesGrupoCrud {
     private static final String VISTA = """
-        SELECT m.id, CONCAT_WS(' ', u.nombre, u.apellidos), CONCAT(m.enviado_en, ' | ', m.contenido)
+        SELECT m.id, CONCAT_WS(' ', u.nombre, u.apellidos),
+            CONCAT(m.remitente_id, ' | ', m.enviado_en, ' | ', m.contenido)
         FROM mensajes_grupo m JOIN usuarios u ON u.id = m.remitente_id
         JOIN miembros_grupo acceso ON acceso.grupo_id = m.grupo_id AND acceso.usuario_id = ?
         """;

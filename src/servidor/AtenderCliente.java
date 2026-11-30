@@ -6,16 +6,12 @@ import java.net.Socket;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ConcurrentMap;
 import protocolo.Protocolo;
 import protocolo.Protocolo.Fila;
 import protocolo.Protocolo.Peticion;
 import protocolo.Protocolo.Respuesta;
-import servidor.ServidorChat.Presencia;
 
 /**
  * Una instancia por conexión. Cada cliente tiene su propio usuario de sesión.
@@ -25,13 +21,13 @@ import servidor.ServidorChat.Presencia;
 final class AtenderCliente implements Runnable {
     private final Socket socket;
     private final DatosChat datos;
-    private final ConcurrentMap<Integer, Presencia> enLinea;
+    private final PresenciaChat presencia;
     private Fila usuario;
 
-    AtenderCliente(Socket socket, DatosChat datos, ConcurrentMap<Integer, Presencia> enLinea) {
+    AtenderCliente(Socket socket, DatosChat datos, PresenciaChat presencia) {
         this.socket = socket;
         this.datos = datos;
-        this.enLinea = enLinea;
+        this.presencia = presencia;
     }
 
     @Override
@@ -51,8 +47,7 @@ final class AtenderCliente implements Runnable {
             System.out.println("Conexión de cliente terminada: " + error.getMessage());
         } finally {
             if (usuario != null) {
-                enLinea.computeIfPresent(usuario.id(), (id, presencia) -> presencia.conexiones() == 1
-                        ? null : new Presencia(presencia.usuario(), presencia.conexiones() - 1));
+                presencia.desconectar(usuario.id());
                 try {
                     datos.registrarCierre(usuario.id());
                 } catch (SQLException error) {
@@ -121,8 +116,7 @@ final class AtenderCliente implements Runnable {
         usuario = datos.autenticar(correo(p.campo(0)), clave(p.campo(1), 1));
         if (usuario == null) return Respuesta.error("Correo o contraseña incorrectos.");
 
-        enLinea.compute(usuario.id(), (id, anterior) ->
-                new Presencia(usuario, anterior == null ? 1 : anterior.conexiones() + 1));
+        presencia.conectar(usuario);
         System.out.printf("Usuario conectado (ID %d): %s%n", usuario.id(),
                 usuario.titulo().replaceAll("\\p{Cntrl}", " "));
         return Respuesta.ok("Sesión iniciada.", List.of(usuario));
@@ -135,8 +129,10 @@ final class AtenderCliente implements Runnable {
         int id = usuario.id();
         return switch (p.accion()) {
             case "BUSCAR" -> Respuesta.ok("", datos.buscarUsuarios(id, texto(p.campo(0), 254, false)));
-            case "EN_LINEA" -> Respuesta.ok("", usuariosEnLinea(id, Set.of()));
-            case "CANDIDATOS_AMISTAD" -> Respuesta.ok("", usuariosEnLinea(id, datos.contactosOConSolicitud(id)));
+            case "PING" -> Respuesta.ok("");
+            case "EN_LINEA" -> Respuesta.ok("", presencia.listar(id));
+            case "USUARIOS" -> Respuesta.ok("", datos.usuariosRegistrados(id));
+            case "CANDIDATOS_AMISTAD" -> Respuesta.ok("", datos.candidatosAmistad(id));
             case "VISOR" -> Respuesta.ok("", datos.actividad());
             case "AMIGOS" -> Respuesta.ok("", datos.amigos(id));
             case "SOLICITUDES" -> Respuesta.ok("", datos.solicitudes(id));
@@ -160,6 +156,9 @@ final class AtenderCliente implements Runnable {
                 yield Respuesta.ok("Grupo creado.", List.of(grupo));
             }
             case "MIEMBROS" -> Respuesta.ok("", datos.miembros(id, p.id(0)));
+            case "MIEMBROS_EN_LINEA" -> Respuesta.ok("", datos.miembros(id, p.id(0)).stream()
+                    .filter(miembro -> presencia.conectado(miembro.id())).toList());
+            case "CANDIDATOS_GRUPO" -> Respuesta.ok("", datos.candidatosGrupo(id, p.id(0)));
             case "INVITAR_GRUPO", "AGREGAR_MIEMBRO" -> cambio(datos.invitarGrupo(id, p.id(0), p.id(1)),
                     "Invitación enviada.", "El usuario ya es miembro, está invitado o no puedes invitarlo.");
             case "INVITACIONES_GRUPO" -> Respuesta.ok("", datos.invitacionesGrupo(id));
@@ -173,11 +172,12 @@ final class AtenderCliente implements Runnable {
                     "Saliste del grupo.", "Solo los miembros que no son administradores pueden salir.");
             case "ELIMINAR_GRUPO" -> cambio(datos.eliminarGrupo(id, p.id(0)),
                     "Grupo eliminado.", "Solo el administrador puede eliminar su grupo.");
-            case "HISTORIAL_PRIVADO" -> Respuesta.ok("", datos.historialPrivado(id, p.id(0)));
+            case "ESTADO_PRIVADO" -> estadoPrivado(p.id(0));
+            case "HISTORIAL_PRIVADO" -> Respuesta.ok("", datos.sonAmigos(id, p.id(0))
+                    ? datos.historialPrivado(id, p.id(0))
+                    : presencia.historialTemporal(id, p.id(0)));
             case "HISTORIAL_GRUPO" -> Respuesta.ok("", datos.historialGrupo(id, p.id(0)));
-            case "ENVIAR_PRIVADO" -> cambio(datos.enviarPrivado(id, p.id(0),
-                    texto(p.campo(1), Protocolo.MAX_MENSAJE, false)),
-                    "Mensaje guardado.", "No se encontró el destinatario.");
+            case "ENVIAR_PRIVADO" -> enviarPrivado(p.id(0), texto(p.campo(1), Protocolo.MAX_MENSAJE, false));
             case "ENVIAR_GRUPO" -> cambio(datos.enviarGrupo(id, p.id(0),
                     texto(p.campo(1), Protocolo.MAX_MENSAJE, false)),
                     "Mensaje guardado.", "No tienes acceso a este grupo.");
@@ -188,13 +188,21 @@ final class AtenderCliente implements Runnable {
         };
     }
 
-    private List<Fila> usuariosEnLinea(int usuario, Set<Integer> excluidos) {
-        return enLinea.values().stream()
-                .map(Presencia::usuario)
-                .filter(fila -> fila.id() != usuario && !excluidos.contains(fila.id()))
-                .sorted(Comparator.comparing(Fila::titulo).thenComparingInt(Fila::id))
-                .limit(Protocolo.MAX_FILAS)
-                .toList();
+    private Respuesta estadoPrivado(int destino) throws SQLException {
+        Fila contacto = datos.usuario(destino);
+        if (contacto == null || destino == usuario.id()) return Respuesta.error("Usuario no disponible.");
+        boolean amigo = datos.sonAmigos(usuario.id(), destino);
+        String estado = (amigo ? "AMIGO" : "USUARIO") + (presencia.conectado(destino) ? "_EN_LINEA" : "_DESCONECTADO");
+        return Respuesta.ok(estado, List.of(contacto));
+    }
+
+    private Respuesta enviarPrivado(int destino, String contenido) throws SQLException {
+        if (datos.sonAmigos(usuario.id(), destino)) {
+            return cambio(datos.enviarPrivado(usuario.id(), destino, contenido),
+                    "Mensaje enviado.", "No se encontró el destinatario.");
+        }
+        return cambio(presencia.enviarTemporal(usuario, destino, contenido),
+                "Mensaje enviado.", "El usuario ya no está conectado.");
     }
 
     private Respuesta cambio(boolean realizado, String exito, String fallo) {

@@ -9,7 +9,8 @@ import protocolo.Protocolo.Fila;
 /** CRUD de mensajes privados. Consultar requiere ser parte de la conversación. */
 public final class MensajesIndividualesCrud {
     private static final String VISTA = """
-        SELECT m.id, CONCAT_WS(' ', u.nombre, u.apellidos), CONCAT(m.enviado_en, ' | ', m.contenido)
+        SELECT m.id, CONCAT_WS(' ', u.nombre, u.apellidos),
+            CONCAT(m.remitente_id, ' | ', m.enviado_en, ' | ', m.contenido)
         FROM mensajes_individuales m JOIN usuarios u ON u.id = m.remitente_id
         """;
 

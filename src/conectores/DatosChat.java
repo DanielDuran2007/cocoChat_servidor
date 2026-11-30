@@ -6,7 +6,6 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import protocolo.Protocolo.Fila;
 
 /**
@@ -101,10 +100,22 @@ public final class DatosChat {
         try (var c = base.abrir()) { return amistades.pendientes(c, usuario); }
     }
 
-    public Set<Integer> contactosOConSolicitud(int usuario) throws SQLException {
+    public List<Fila> candidatosAmistad(int usuario) throws SQLException {
         try (var c = base.abrir()) {
-            return Set.copyOf(amistades.relacionados(c, usuario));
+            return usuarios.candidatosAmistad(c, usuario);
         }
+    }
+
+    public List<Fila> usuariosRegistrados(int usuario) throws SQLException {
+        try (var c = base.abrir()) { return usuarios.registrados(c, usuario); }
+    }
+
+    public Fila usuario(int id) throws SQLException {
+        try (var c = base.abrir()) { return usuarios.consultar(c, id); }
+    }
+
+    public boolean sonAmigos(int usuario, int otro) throws SQLException {
+        try (var c = base.abrir()) { return amistades.sonAmigos(c, usuario, otro); }
     }
 
     public List<Fila> actividad() throws SQLException {
@@ -195,6 +206,15 @@ public final class DatosChat {
         try (var c = base.abrir()) { return miembros.listar(c, grupo, usuario); }
     }
 
+    public List<Fila> candidatosGrupo(int usuario, int grupo) throws SQLException {
+        try (var c = base.abrir()) {
+            if (!"admin".equals(miembros.consultar(c, grupo, usuario))) {
+                throw new IllegalArgumentException("Solo el administrador puede invitar a un grupo.");
+            }
+            return usuarios.candidatosGrupo(c, grupo);
+        }
+    }
+
     public boolean salirGrupo(int usuario, int grupo) throws SQLException {
         return conEvento(usuario, "SALIR_GRUPO", c -> {
             if (!grupos.bloquear(c, grupo) || !"miembro".equals(miembros.consultar(c, grupo, usuario))
@@ -218,7 +238,8 @@ public final class DatosChat {
     }
 
     public boolean enviarPrivado(int remitente, int destino, String texto) throws SQLException {
-        return conEvento(remitente, "ENVIAR_PRIVADO", c -> privados.crear(c, remitente, destino, texto));
+        return conEvento(remitente, "ENVIAR_PRIVADO", c -> amistades.sonAmigos(c, remitente, destino)
+                && privados.crear(c, remitente, destino, texto));
     }
 
     public boolean enviarGrupo(int remitente, int grupo, String texto) throws SQLException {
