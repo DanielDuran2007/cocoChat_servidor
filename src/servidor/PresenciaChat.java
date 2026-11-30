@@ -37,7 +37,6 @@ final class PresenciaChat {
             return;
         }
         conectados.remove(id);
-        temporales.keySet().removeIf(pareja -> pareja.primero() == id || pareja.segundo() == id);
     }
 
     synchronized boolean conectado(int id) {
@@ -54,6 +53,10 @@ final class PresenciaChat {
     synchronized List<Fila> historialTemporal(int usuario, int otro) {
         var historial = temporales.get(Pareja.de(usuario, otro));
         return historial == null ? List.of() : List.copyOf(historial);
+    }
+
+    synchronized void salirDelChat(int usuario, int otro) {
+        temporales.remove(Pareja.de(usuario, otro));
     }
 
     synchronized boolean enviarTemporal(Fila autor, int destino, String texto) {

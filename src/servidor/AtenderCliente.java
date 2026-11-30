@@ -176,6 +176,10 @@ final class AtenderCliente implements Runnable {
             case "HISTORIAL_PRIVADO" -> Respuesta.ok("", datos.sonAmigos(id, p.id(0))
                     ? datos.historialPrivado(id, p.id(0))
                     : presencia.historialTemporal(id, p.id(0)));
+            case "SALIR_CHAT_PRIVADO" -> {
+                presencia.salirDelChat(id, p.id(0));
+                yield Respuesta.ok("");
+            }
             case "HISTORIAL_GRUPO" -> Respuesta.ok("", datos.historialGrupo(id, p.id(0)));
             case "ENVIAR_PRIVADO" -> enviarPrivado(p.id(0), texto(p.campo(1), Protocolo.MAX_MENSAJE, false));
             case "ENVIAR_GRUPO" -> cambio(datos.enviarGrupo(id, p.id(0),

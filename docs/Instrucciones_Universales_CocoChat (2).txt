@@ -105,8 +105,9 @@ con su README.md para el servidor y la base de datos.
   El servidor obtiene el remitente de la sesión autenticada.
 • Chat privado. Los mensajes enviados entre amigos se guardan en MariaDB
   y se pueden enviar con el destinatario fuera de línea. Entre usuarios
-  que no son amigos, se guardan en memoria mientras ambos estén conectados
-  y se borran al cerrarse la última sesión de cualquiera de los dos.
+  que no son amigos, solo se puede enviar mientras ambos estén conectados.
+  El historial se guarda en memoria y se borra cuando cualquiera sale
+  del chat con REGRESAR. Desconectarse por sí solo conserva el historial.
 • Chat de grupo. Solo los miembros confirmados pueden consultar el
   historial y enviar mensajes. Una persona invitada obtiene acceso
   al aceptar mientras el grupo siga existiendo.
@@ -202,6 +203,7 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
   ELIMINAR_GRUPO(id_grupo)
   ESTADO_PRIVADO(id_otro_usuario)
     Devuelve el contacto, y el aviso indica si es amigo y si está conectado.
+  SALIR_CHAT_PRIVADO(id_otro_usuario)  [borra solo el historial temporal]
   HISTORIAL_PRIVADO(id_otro_usuario)
   HISTORIAL_GRUPO(id_grupo)
     En ambos historiales, título = nombre del remitente y detalle =
