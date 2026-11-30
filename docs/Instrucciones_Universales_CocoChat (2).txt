@@ -169,6 +169,12 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
   REGISTRAR(nombre, apellidos, correo, contraseña)
   LOGIN(correo, contraseña)
   CAMBIAR_CLAVE(contraseña_actual, contraseña_nueva)
+  RECUPERAR_VERIFICAR(correo, nombre, apellidos)
+  RECUPERAR_CAMBIAR(correo, nombre, apellidos, contraseña_nueva)
+
+  Las dos acciones de recuperación se pueden enviar sin sesión.
+  La segunda vuelve a comprobar los datos y guarda el hash nuevo.
+  En este flujo escolar, quien conozca esos datos puede cambiar la clave.
   EN_LINEA, AMIGOS, GRUPOS, SOLICITUDES e INVITACIONES_GRUPO  [sin campos]
   BUSCAR(texto)
   SOLICITAR(id_destinatario)

@@ -65,6 +65,8 @@ final class AtenderCliente implements Runnable {
         try {
             if (peticion.accion().equals("REGISTRAR")) return registrar(peticion);
             if (peticion.accion().equals("LOGIN")) return iniciarSesion(peticion);
+            if (peticion.accion().equals("RECUPERAR_VERIFICAR")) return recuperar(peticion, false);
+            if (peticion.accion().equals("RECUPERAR_CAMBIAR")) return recuperar(peticion, true);
             if (usuario == null) return Respuesta.error("Inicia sesión para continuar.");
             return accionConSesion(peticion);
         } catch (IndexOutOfBoundsException | NumberFormatException error) {
@@ -94,6 +96,23 @@ final class AtenderCliente implements Runnable {
         // Las versiones anteriores enviaban dos campos al final. Se ignoran.
         datos.registrar(nombre, apellidos, correo(p.campo(2)), clave(p.campo(3), 8));
         return Respuesta.ok("Cuenta creada. Ahora puedes iniciar sesión.");
+    }
+
+    private Respuesta recuperar(Peticion p, boolean cambiar)
+            throws SQLException, java.security.GeneralSecurityException {
+        if (p.campos().size() != (cambiar ? 4 : 3)) {
+            return Respuesta.error("Faltan datos de recuperación.");
+        }
+        String direccion = correo(p.campo(0));
+        String nombre = texto(p.campo(1), 100, false);
+        String apellidos = texto(p.campo(2), 100, false);
+        String rechazo = "Los datos no permiten recuperar la cuenta. Revísalos e inténtalo de nuevo.";
+        if (cambiar) {
+            return cambio(datos.recuperarContrasena(direccion, nombre, apellidos, clave(p.campo(3), 8)),
+                    "Contraseña actualizada. Ya puedes iniciar sesión.", rechazo);
+        }
+        return cambio(datos.verificarRecuperacion(direccion, nombre, apellidos),
+                "Datos correctos. Escribe tu nueva contraseña.", rechazo);
     }
 
     private Respuesta iniciarSesion(Peticion p) throws SQLException, java.security.GeneralSecurityException {

@@ -8,6 +8,16 @@ import protocolo.Protocolo.Fila;
 /** CRUD de usuarios. Los campos visibles viajan como Fila y el hash queda en el servidor. */
 public final class UsuariosCrud {
     record Credencial(Fila usuario, String hash) {}
+    record CuentaRecuperacion(int id, String hash) {}
+
+    CuentaRecuperacion paraRecuperar(Connection c, String correo, String nombre, String apellidos)
+            throws SQLException {
+        return Sql.consultar(c, """
+            SELECT id, password_hash FROM usuarios
+            WHERE correo = ? AND nombre = ? AND apellidos = ?
+            """, r -> new CuentaRecuperacion(r.getInt(1), r.getString(2)), correo, nombre, apellidos)
+                .stream().findFirst().orElse(null);
+    }
 
     public int crear(Connection c, String nombre, String apellidos, String correo, String hash)
             throws SQLException {

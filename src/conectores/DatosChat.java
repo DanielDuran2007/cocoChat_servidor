@@ -68,6 +68,26 @@ public final class DatosChat {
                 c -> usuarios.actualizarClave(c, usuario.id(), anterior, hash));
     }
 
+    public boolean verificarRecuperacion(String correo, String nombre, String apellidos)
+            throws SQLException {
+        try (var c = base.abrir()) {
+            return usuarios.paraRecuperar(c, correo, nombre, apellidos) != null;
+        }
+    }
+
+    public boolean recuperarContrasena(String correo, String nombre, String apellidos, String nueva)
+            throws SQLException, GeneralSecurityException {
+        UsuariosCrud.CuentaRecuperacion cuenta;
+        try (var c = base.abrir()) {
+            cuenta = usuarios.paraRecuperar(c, correo, nombre, apellidos);
+        }
+        if (cuenta == null) return false;
+
+        String hash = Contrasenas.proteger(nueva);
+        return conEvento(cuenta.id(), "RECUPERAR_CLAVE",
+                c -> usuarios.actualizarClave(c, cuenta.id(), cuenta.hash(), hash));
+    }
+
     public List<Fila> buscarUsuarios(int usuario, String texto) throws SQLException {
         try (var c = base.abrir()) { return usuarios.buscar(c, usuario, texto); }
     }
