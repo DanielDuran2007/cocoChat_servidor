@@ -103,6 +103,8 @@ final class AtenderCliente implements Runnable {
 
         enLinea.compute(usuario.id(), (id, anterior) ->
                 new Presencia(usuario, anterior == null ? 1 : anterior.conexiones() + 1));
+        System.out.printf("Usuario conectado (ID %d): %s%n", usuario.id(),
+                usuario.titulo().replaceAll("\\p{Cntrl}", " "));
         return Respuesta.ok("Sesión iniciada.", List.of(usuario));
     }
 

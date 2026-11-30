@@ -2,8 +2,6 @@ package servidor;
 
 import conectores.Base_Datos;
 import conectores.DatosChat;
-import java.awt.GraphicsEnvironment;
-import java.io.Console;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -12,8 +10,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import javax.swing.JOptionPane;
-import javax.swing.JPasswordField;
 import protocolo.Protocolo;
 import protocolo.Protocolo.Fila;
 
@@ -24,7 +20,7 @@ import protocolo.Protocolo.Fila;
  * En NetBeans también puedes usar argumentos de programa: usuarioMySQL puerto.
  */
 public final class ServidorChat {
-    private static final String URL_LOCAL = "jdbc:mysql://localhost:3306/coquito_db1","root","";
+    private static final String URL_LOCAL = "jdbc:mysql://localhost:3306/coquito_db1?user=root&password=";
 
     // Cada entrada cuenta conexiones abiertas para una cuenta. Si inicia sesión
     // dos veces, sigue en línea hasta que se cierre la última conexión.
@@ -32,11 +28,10 @@ public final class ServidorChat {
 
     public static void main(String[] args) {
         try {
-            String usuario = args.length > 0 ? args[0] : entorno("COCOCHAT_DB_USER", "root");
+            String usuario = args.length > 0 ? args[0] : System.getenv("COCOCHAT_DB_USER");
             int puerto = args.length > 1 ? Integer.parseInt(args[1]) : Protocolo.PUERTO;
             if (puerto < 1 || puerto > 65535) throw new IllegalArgumentException("Puerto inválido.");
-            String clave = leerClave(usuario);
-            if (clave == null) return;
+            String clave = System.getenv("COCOCHAT_DB_PASSWORD");
 
             // Si Connector/J falta, este paso falla antes de escuchar a los clientes.
             Class.forName("com.mysql.cj.jdbc.Driver");
@@ -68,24 +63,6 @@ public final class ServidorChat {
         } finally {
             hilos.shutdown();
         }
-    }
-
-    private static String leerClave(String usuario) {
-        String configurada = System.getenv("COCOCHAT_DB_PASSWORD");
-        if (configurada != null) return configurada;
-        Console consola = System.console();
-        if (consola != null) {
-            char[] clave = consola.readPassword("Contraseña MySQL de %s: ", usuario);
-            return clave == null ? null : new String(clave);
-        }
-        if (GraphicsEnvironment.isHeadless()) {
-            throw new IllegalArgumentException("Configura COCOCHAT_DB_PASSWORD.");
-        }
-        JPasswordField campo = new JPasswordField(20);
-        int opcion = JOptionPane.showConfirmDialog(null,
-                new Object[]{"Contraseña MySQL de " + usuario, campo},
-                "Servidor CocoChat", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        return opcion == JOptionPane.OK_OPTION ? new String(campo.getPassword()) : null;
     }
 
     private static String entorno(String nombre, String valorPredeterminado) {
