@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import protocolo.Protocolo.Fila;
 
 /**
@@ -98,6 +99,16 @@ public final class DatosChat {
 
     public List<Fila> solicitudes(int usuario) throws SQLException {
         try (var c = base.abrir()) { return amistades.pendientes(c, usuario); }
+    }
+
+    public Set<Integer> contactosOConSolicitud(int usuario) throws SQLException {
+        try (var c = base.abrir()) {
+            return Set.copyOf(amistades.relacionados(c, usuario));
+        }
+    }
+
+    public List<Fila> actividad() throws SQLException {
+        try (var c = base.abrir()) { return visor.listarActividad(c); }
     }
 
     public boolean solicitar(int remitente, int destino) throws SQLException {

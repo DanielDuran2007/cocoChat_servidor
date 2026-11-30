@@ -59,4 +59,12 @@ public final class AmistadesCrud {
             ORDER BY u.nombre, u.apellidos, u.id LIMIT 500
             """, usuario);
     }
+
+    List<Integer> relacionados(Connection c, int usuario) throws SQLException {
+        return Sql.consultar(c, """
+            SELECT destinatario_id FROM amistades WHERE solicitante_id = ?
+            UNION
+            SELECT solicitante_id FROM amistades WHERE destinatario_id = ?
+            """, r -> r.getInt(1), usuario, usuario);
+    }
 }

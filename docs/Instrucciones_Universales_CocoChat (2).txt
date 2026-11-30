@@ -141,11 +141,10 @@ Al volver al Panel principal, refrescar las listas afectadas.
                       invitaciones de grupo. Permite aceptar o rechazar.
 06  CHAT PRIVADO             Carga mensajes privados de usuarios que no son amigos y permite enviar.
                       Recibe el tipo de chat y el ID de su destino. NOTA: si un usuario no es amigo y se le envia mensaje, al desconectarse un usuario, se borran los mensajes del chat, solo se puede hablar con usuarios que no son amigos mientras estén conectados, en cambio con un amigo, los mensajes se guardan aun a pesar si el usuario se desconecta o no.
-07  ENVIAR_SOLICITUD  Busca cuentas y envía una solicitud a la elegida.
+07  ENVIAR_SOLICITUD  Muestra candidatos conectados y envía una solicitud.
 08  CREAR_GRUPO       Captura el nombre y las cuentas a
                       invitar. Confirma la creación según el servidor.
-09  VISOR_GENERAL     Vista prevista para consultar la actividad. Su
-                      conexión con el servidor está pendiente de definir.
+09  VISOR_GENERAL     Muestra hasta las 500 acciones más recientes.
 10 CHAT GRUPAL        Se carga al presionar un nombre de grupo desde el panel principal
 
 • Cada integrante entrega su pantalla, la conexión de sus botones con
@@ -176,13 +175,18 @@ Enviar los argumentos en el orden indicado y los IDs como texto.
   La segunda vuelve a comprobar los datos y guarda el hash nuevo.
   En este flujo escolar, quien conozca esos datos puede cambiar la clave.
   EN_LINEA, AMIGOS, GRUPOS, SOLICITUDES e INVITACIONES_GRUPO  [sin campos]
+  CANDIDATOS_AMISTAD  [sin campos]
+    Devuelve usuarios en línea, sin amigos ni solicitudes pendientes de ambos sentidos.
+  VISOR  [sin campos]
+    Devuelve los últimos 500 eventos de más antiguo a más reciente.
+    El título describe la acción; el detalle muestra la fecha y hora UTC.
   BUSCAR(texto)
   SOLICITAR(id_destinatario)
   ACEPTAR(id_solicitante)
   RECHAZAR(id_solicitante)
   ELIMINAR_AMIGO(id_amigo)
   CREAR_GRUPO(nombre, campo_reservado, id_invitado_1, id_invitado_2, ...)
-  Enviar el campo reservado vacío. El servidor ignora su contenido.
+  Enviar el campo reservado vacío y entre dos y cuatro IDs distintos.
   MIEMBROS(id_grupo)
   INVITAR_GRUPO(id_grupo, id_invitado)
   ACEPTAR_INVITACION_GRUPO(id_grupo)

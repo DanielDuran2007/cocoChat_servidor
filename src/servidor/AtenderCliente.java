@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ConcurrentMap;
 import protocolo.Protocolo;
 import protocolo.Protocolo.Fila;
@@ -134,9 +135,9 @@ final class AtenderCliente implements Runnable {
         int id = usuario.id();
         return switch (p.accion()) {
             case "BUSCAR" -> Respuesta.ok("", datos.buscarUsuarios(id, texto(p.campo(0), 254, false)));
-            case "EN_LINEA" -> Respuesta.ok("", enLinea.values().stream()
-                    .map(Presencia::usuario).filter(fila -> fila.id() != id)
-                    .sorted(Comparator.comparing(Fila::titulo)).toList());
+            case "EN_LINEA" -> Respuesta.ok("", usuariosEnLinea(id, Set.of()));
+            case "CANDIDATOS_AMISTAD" -> Respuesta.ok("", usuariosEnLinea(id, datos.contactosOConSolicitud(id)));
+            case "VISOR" -> Respuesta.ok("", datos.actividad());
             case "AMIGOS" -> Respuesta.ok("", datos.amigos(id));
             case "SOLICITUDES" -> Respuesta.ok("", datos.solicitudes(id));
             case "SOLICITAR" -> cambio(datos.solicitar(id, p.id(0)),
@@ -185,6 +186,15 @@ final class AtenderCliente implements Runnable {
                     "Contraseña actualizada.", "No se pudo confirmar la contraseña actual.");
             default -> Respuesta.error("Acción desconocida.");
         };
+    }
+
+    private List<Fila> usuariosEnLinea(int usuario, Set<Integer> excluidos) {
+        return enLinea.values().stream()
+                .map(Presencia::usuario)
+                .filter(fila -> fila.id() != usuario && !excluidos.contains(fila.id()))
+                .sorted(Comparator.comparing(Fila::titulo).thenComparingInt(Fila::id))
+                .limit(Protocolo.MAX_FILAS)
+                .toList();
     }
 
     private Respuesta cambio(boolean realizado, String exito, String fallo) {
