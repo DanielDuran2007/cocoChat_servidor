@@ -237,14 +237,33 @@ public final class DatosChat {
         }
     }
 
-    public boolean enviarPrivado(int remitente, int destino, String texto) throws SQLException {
-        return conEvento(remitente, "ENVIAR_PRIVADO", c -> amistades.sonAmigos(c, remitente, destino)
-                && privados.crear(c, remitente, destino, texto));
+    public boolean enviarPrivado(Fila remitente, int destino, String texto) throws SQLException {
+        return conResultado(remitente.id(), false, "ENVIAR_PRIVADO", c -> {
+            Fila destinatario = usuarios.consultar(c, destino);
+            if (destinatario == null || !amistades.sonAmigos(c, remitente.id(), destino)
+                    || !privados.crear(c, remitente.id(), destino, texto)) return false;
+            guardarEnvio(c, remitente, texto, " a " + destinatario.titulo());
+            return true;
+        });
     }
 
-    public boolean enviarGrupo(int remitente, int grupo, String texto) throws SQLException {
-        return conEvento(remitente, "ENVIAR_GRUPO", c -> grupos.bloquear(c, grupo)
-                && grupales.crear(c, grupo, remitente, texto));
+    public boolean enviarGrupo(Fila remitente, int grupo, String texto) throws SQLException {
+        return conResultado(remitente.id(), false, "ENVIAR_GRUPO", c -> {
+            if (!grupos.bloquear(c, grupo) || !grupales.crear(c, grupo, remitente.id(), texto)) return false;
+            guardarEnvio(c, remitente, texto, " en el grupo \"" + grupos.consultar(c, grupo).titulo() + "\"");
+            return true;
+        });
+    }
+
+    public void registrarEnvioTemporal(Fila remitente, Fila destino, String texto) throws SQLException {
+        transaccion(c -> {
+            guardarEnvio(c, remitente, texto, " a " + destino.titulo());
+            return null;
+        });
+    }
+
+    private void guardarEnvio(Connection c, Fila remitente, String texto, String destino) throws SQLException {
+        visor.crearEnvio(c, remitente.id(), remitente.titulo() + " envió \"" + texto + "\"" + destino);
     }
 
     public List<Fila> historialPrivado(int usuario, int otraPersona) throws SQLException {
@@ -262,9 +281,16 @@ public final class DatosChat {
 
     private boolean conEvento(int usuario, String accion, Operacion<Boolean> operacion)
             throws SQLException {
+        return conResultado(usuario, true, accion, operacion);
+    }
+
+    private boolean conResultado(int usuario, boolean registrarExito, String accion, Operacion<Boolean> operacion)
+            throws SQLException {
         return transaccion(c -> {
             boolean realizada = operacion.ejecutar(c);
-            visor.crear(c, accion, usuario, realizada ? "OK" : "RECHAZADO");
+            if (!realizada || registrarExito) {
+                visor.crear(c, accion, usuario, realizada ? "OK" : "RECHAZADO");
+            }
             return realizada;
         });
     }

@@ -182,7 +182,7 @@ final class AtenderCliente implements Runnable {
             }
             case "HISTORIAL_GRUPO" -> Respuesta.ok("", datos.historialGrupo(id, p.id(0)));
             case "ENVIAR_PRIVADO" -> enviarPrivado(p.id(0), texto(p.campo(1), Protocolo.MAX_MENSAJE, false));
-            case "ENVIAR_GRUPO" -> cambio(datos.enviarGrupo(id, p.id(0),
+            case "ENVIAR_GRUPO" -> cambio(datos.enviarGrupo(usuario, p.id(0),
                     texto(p.campo(1), Protocolo.MAX_MENSAJE, false)),
                     "Mensaje guardado.", "No tienes acceso a este grupo.");
             case "CAMBIAR_CLAVE" -> cambio(datos.cambiarContrasena(usuario,
@@ -202,10 +202,10 @@ final class AtenderCliente implements Runnable {
 
     private Respuesta enviarPrivado(int destino, String contenido) throws SQLException {
         if (datos.sonAmigos(usuario.id(), destino)) {
-            return cambio(datos.enviarPrivado(usuario.id(), destino, contenido),
+            return cambio(datos.enviarPrivado(usuario, destino, contenido),
                     "Mensaje enviado.", "No se encontró el destinatario.");
         }
-        return cambio(presencia.enviarTemporal(usuario, destino, contenido),
+        return cambio(presencia.enviarTemporal(usuario, destino, contenido, datos),
                 "Mensaje enviado.", "El usuario ya no está conectado.");
     }
 

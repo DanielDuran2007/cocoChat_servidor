@@ -118,8 +118,10 @@ con su README.md para el servidor y la base de datos.
   usuario cuando se puede identificar, resultado y fecha. Registra
   eventos de sesión y cambios como enviar solicitudes, aceptar
   invitaciones y eliminar grupos. Las consultas de refresco quedan
-  fuera del registro actual. El visor debe guardar la acción sin
-  incluir contraseñas ni el texto de los mensajes.
+  fuera del registro actual. Para cada mensaje enviado, el visor guarda
+  el remitente, el texto completo y el usuario o grupo de destino.
+  Los envíos temporales también quedan registrados en el visor.
+  Las contraseñas quedan fuera del registro.
 
 6. PANTALLAS Y RESPONSABILIDADES
 

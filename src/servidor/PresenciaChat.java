@@ -1,5 +1,7 @@
 package servidor;
 
+import conectores.DatosChat;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -59,8 +61,10 @@ final class PresenciaChat {
         temporales.remove(Pareja.de(usuario, otro));
     }
 
-    synchronized boolean enviarTemporal(Fila autor, int destino, String texto) {
-        if (autor.id() == destino || !conectados.containsKey(destino)) return false;
+    synchronized boolean enviarTemporal(Fila autor, int destino, String texto, DatosChat datos) throws SQLException {
+        Sesion receptor = conectados.get(destino);
+        if (autor.id() == destino || receptor == null) return false;
+        datos.registrarEnvioTemporal(autor, receptor.usuario(), texto);
         var historial = temporales.computeIfAbsent(Pareja.de(autor.id(), destino), p -> new ArrayDeque<>());
         if (historial.size() == 200) historial.removeFirst();
         String fecha = LocalDateTime.now(ZoneOffset.UTC).format(FECHA);
